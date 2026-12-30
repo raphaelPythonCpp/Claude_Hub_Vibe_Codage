@@ -7,7 +7,7 @@ Chaque site est protégé côté serveur ; le mot de passe visiteur ci-dessous n
 
 | Site | Mot de passe visiteur |
 |---|---|
-| https://chronowatch.pages.dev | `chronowatch_visiteur` |
+| https://super-stop-watch.pages.dev | `superstopwatch_visiteur` |
 | https://bloqueur-format-vertical.pages.dev | `bloqueurformatvertical_visiteur` |
 | https://super-screen-recorder.pages.dev | `superscreenrecorder_visiteur` |
 | https://maths-d1j.pages.dev | `maths_visiteur` |

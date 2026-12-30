@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{titre}}</title>
+<!-- commun -->
+<style>
+form{width:100%;max-width:420px;padding-bottom:6vh}
+.boite{background:var(--card);border-radius:26px;padding:10px 20px 8px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--acc);font-weight:500}
+input{width:100%;border:0;background:transparent;padding:4px 0 6px;font-size:22px;letter-spacing:3px}
+input:focus-visible{outline:0}
+.ok{width:100%;background:var(--btn);color:#fff;padding:15px;border-radius:30px;font-weight:500;font-size:16px}
+.err{color:var(--err);font-size:13px;margin:-6px 0 12px 20px}
+@media(max-width:600px){form{padding-bottom:0}}
+</style>
+</head>
+<body class="seul">
+<div class="coin"><div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div></div>
+<div class="haut"><h1>{{titre}}</h1><p>Site protégé</p></div>
+<form method="post" action="/connexion">
+<input type="hidden" name="suite" value="{{suite}}">
+<div class="boite"><label for="mdp">Mot de passe</label><input type="password" id="mdp" name="mdp" required autofocus autocomplete="current-password" maxlength="200"></div>
+{{#message}}<p class="err" role="alert">{{message}}</p>{{/message}}
+<button class="ok">Entrer</button>
+</form>
+</body>
+</html>

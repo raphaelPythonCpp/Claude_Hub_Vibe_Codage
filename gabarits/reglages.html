@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qui voit quoi · {{titre}}</title>
+<!-- commun -->
+<style>
+main{max-width:1180px;margin:auto;padding:16px 24px 40px}
+header{text-align:center;padding:30px 0 24px}
+h1{font-size:40px}
+header p,.vide{color:var(--mut)}
+.enregistre{text-align:center;color:var(--acc);font-weight:500;margin:-8px 0 16px}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-items:start}
+.carte{background:var(--card);border-radius:26px;padding:6px 18px 8px;width:100%;max-width:460px;justify-self:center}
+h2{font-size:18px;font-weight:500;color:var(--acc);padding:12px 0 6px}
+h2::first-letter{text-transform:uppercase}
+.l{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--ligne);cursor:pointer}
+.l small{display:block;color:var(--err);font-size:12px}
+.sw{appearance:none;flex:none;cursor:pointer;position:relative;width:40px;height:22px;border-radius:22px;background:light-dark(#b9b9c0,#55555b)}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 1px 3px #0004}
+.sw:checked{background:var(--btn)}
+.sw:checked::after{left:20px}
+.pied{text-align:center;margin-top:22px}
+.pied p{color:var(--mut);margin-bottom:14px}
+.pied .btn{padding:14px 60px}
+.defaut{display:block;margin:14px auto 0;color:var(--acc);font-size:13px}
+@media(max-width:600px){
+main{padding:12px 10px 26px}
+header{padding:26px 0 18px}
+h1{font-size:32px}
+.cartes{grid-template-columns:1fr;gap:10px}
+.carte{max-width:none}
+.pied .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="barre">
+<div class="actions"><a class="pilule" href="/">‹ Retour</a></div>
+<div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div>
+</div>
+<header><h1>Qui voit quoi</h1><p>{{titre}}</p></header>
+{{#message}}<p class="enregistre" role="status">{{message}}</p>{{/message}}
+{{#aNiveaux}}
+<form method="post" action="/reglages">
+<div class="cartes">
+{{#niveaux}}
+<div class="carte">
+<h2>{{nom}}</h2>
+{{#cases}}<label class="l"><span>{{titre}}{{#sensible}}<small>Données personnelles : {{sensible}}</small>{{/sensible}}</span><input type="checkbox" name="{{champ}}" class="sw" aria-label="{{libelle}}"{{#coche}} checked{{/coche}}></label>
+{{/cases}}
+</div>
+{{/niveaux}}
+</div>
+<div class="pied">
+<p>L’administrateur voit toujours tout.</p>
+<button class="btn">Enregistrer</button>
+<button class="defaut" name="defaut" value="1">Revenir aux valeurs par défaut</button>
+</div>
+</form>
+{{/aNiveaux}}
+{{^aNiveaux}}<p class="vide">Aucun autre mot de passe n’est configuré.</p>{{/aNiveaux}}
+</main>
+</body>
+</html>

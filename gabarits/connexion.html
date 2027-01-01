@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{m_lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,13 +17,13 @@ input:focus-visible{outline:0}
 </style>
 </head>
 <body class="seul">
-<div class="coin"><div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div></div>
-<div class="haut"><h1>{{#icone}}<img class="logo" src="{{icone}}" alt="">{{/icone}}{{titre}}</h1><p>Site protégé</p></div>
+<div class="coin"><!-- choix --></div>
+<div class="haut"><h1>{{#icone}}<img class="logo" src="{{icone}}" alt="">{{/icone}}{{titre}}</h1><p>{{m_protege}}</p></div>
 <form method="post" action="/connexion">
 <input type="hidden" name="suite" value="{{suite}}">
-<div class="boite"><label for="mdp">Mot de passe</label><input type="password" id="mdp" name="mdp" required autofocus autocomplete="current-password" maxlength="200"></div>
+<div class="boite"><label for="mdp">{{m_mdp}}</label><input type="password" id="mdp" name="mdp" required autofocus autocomplete="current-password" maxlength="200"></div>
 {{#message}}<p class="err" role="alert">{{message}}</p>{{/message}}
-<button class="ok">Entrer</button>
+<button class="ok">{{m_entrer}}</button>
 </form>
 </body>
 </html>

@@ -445,6 +445,17 @@ def personnel(s, site, cookies, noms, sensibles):
     for niveau in ('visiteur', 'famille'):
         _, _, accueil = s.requete('GET', '/', cookie=cookies[niveau])
         corps_recus = [('/', accueil)]
+        traductions = site.get('traductions', {})
+        for langue, balise in (('en', 'en-GB'), ('zh', 'zh-CN')):
+            _, _, corps = s.requete('GET', '/', cookie=f'{cookies[niveau]}; langue={langue}')
+            voulue = balise if langue in traductions else 'fr'
+            verifier(f'<html lang="{voulue}">'.encode() in corps and
+                     (b'data-menu="langue"' in corps) == bool(traductions),
+                     f'{nom} : langue demandée « {langue} » → {voulue} ({niveau})')
+            corps_recus.append((f'/ {langue}', corps))
+        _, _, corps = s.requete('GET', '/', {'Accept-Language': 'de-DE,de;q=0.9,zh;q=0.5'}, cookie=cookies[niveau])
+        verifier((b'<html lang="zh-CN">' if traductions else b'<html lang="fr">') in corps,
+                 f'{nom} : langue du navigateur ({niveau})')
         for logique in site['fichiers']:
             statut, _, corps = s.requete('GET', url_de(logique), cookie=cookies[niveau])
             if statut == 200:
@@ -454,8 +465,9 @@ def personnel(s, site, cookies, noms, sensibles):
             texte = corps.decode('utf-8', 'ignore').lower()
             verifier(not nom_trouve(texte, noms, texte_pur(corps)),
                      f'{nom} : aucun nom du classement dans {logique} ({niveau})')
-            # seule exception : la mention IA du site (consigne commune), au texte exact
-            for mention in (site.get('mention'), site.get('mention_detail')):
+            # seule exception : la mention IA du site (consigne commune), au texte exact, dans chacune de ses langues
+            for mention in (v.get(cle) for v in (site, *site.get('traductions', {}).values())
+                            for cle in ('mention', 'mention_detail')):
                 if mention:
                     texte = texte.replace(mention.lower(), '')
             verifier(not re.search(r'(?!)', texte),
@@ -543,6 +555,10 @@ def refus_de_construction(travail):
     verifier(not proteges.present(hasard.decode('utf-8', 'ignore'), False) and proteges.present(f'à {un_mot} hier'),
              'un mot seul ne bloque pas un fichier binaire, mais bloque un texte')
 
+    essai('traduction oubliée', 'super-screen-recorder', 'traduction « zh » incomplète',
+          lambda m: contenu(m, 'captures')['zh']['noms'].pop())
+    essai('nom de personne dans une traduction', 'super-screen-recorder', 'contient un nom',
+          lambda m: contenu(m, 'presentation')['en']['paragraphes'].__setitem__(0, m['traductions']['en']['mention']))
     essai('contenu sensible ouvert au visiteur', 'programme-entrainement', 'sensible',
           lambda m: contenu(m, 'plans').__setitem__('visiteur', True))
     essai('contenu sensible ouvert à un autre niveau', 'programme-entrainement', 'sensible',

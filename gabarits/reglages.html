@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{m_lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Qui voit quoi · {{titre}}</title>
+<title>{{m_qui}} · {{titre}}</title>
 <!-- commun -->
 <style>
 main{max-width:1180px;margin:auto;padding:16px 24px 40px}
@@ -38,10 +38,10 @@ h1{font-size:32px}
 <body>
 <main>
 <div class="barre">
-<div class="actions"><a class="pilule" href="/">‹ Retour</a></div>
-<div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div>
+<div class="actions"><a class="pilule" href="/">{{m_retour}}</a></div>
+<!-- choix -->
 </div>
-<header><h1>Qui voit quoi</h1><p>{{titre}}</p></header>
+<header><h1>{{m_qui}}</h1><p>{{titre}}</p></header>
 {{#message}}<p class="enregistre" role="status">{{message}}</p>{{/message}}
 {{#aNiveaux}}
 <form method="post" action="/reglages">
@@ -49,19 +49,19 @@ h1{font-size:32px}
 {{#niveaux}}
 <div class="carte">
 <h2>{{nom}}</h2>
-{{#cases}}<label class="l"><span>{{titre}}{{#sensible}}<small>Données personnelles : {{sensible}}</small>{{/sensible}}</span><input type="checkbox" name="{{champ}}" class="sw" aria-label="{{libelle}}"{{#coche}} checked{{/coche}}></label>
+{{#cases}}<label class="l"><span>{{titre}}{{#sensible}}<small>{{m_donnees}} : {{sensible}}</small>{{/sensible}}</span><input type="checkbox" name="{{champ}}" class="sw" aria-label="{{libelle}}"{{#coche}} checked{{/coche}}></label>
 {{/cases}}
 </div>
 {{/niveaux}}
 </div>
 <div class="pied">
-<p>L’administrateur voit toujours tout.</p>
-<button class="btn">Enregistrer</button>
-<button class="defaut" name="defaut" value="1">Revenir aux valeurs par défaut</button>
+<p>{{m_admin_tout}}</p>
+<button class="btn">{{m_enregistrer}}</button>
+<button class="defaut" name="defaut" value="1">{{m_defaut}}</button>
 </div>
 </form>
 {{/aNiveaux}}
-{{^aNiveaux}}<p class="vide">Aucun autre mot de passe n’est configuré.</p>{{/aNiveaux}}
+{{^aNiveaux}}<p class="vide">{{m_aucun}}</p>{{/aNiveaux}}
 </main>
 </body>
 </html>

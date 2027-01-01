@@ -20,11 +20,18 @@ button{cursor:pointer;border:0;background:none}
 h1{font-weight:300;line-height:1.2}
 h1:has(>.logo){display:flex;align-items:center;justify-content:center;gap:.3em}
 .logo{width:1.2em;height:1.2em;flex:none}
-.theme{display:inline-flex;white-space:nowrap;background:var(--piste);border-radius:30px;padding:4px}
-.theme button{padding:6px 16px;border-radius:30px;font-size:13px;line-height:19px}
-.theme button[aria-pressed=true]{background:var(--actif);font-weight:500;box-shadow:0 1px 4px #0002}
+.choix{display:flex;gap:4px}
+.menu{position:relative}
+.menu>.pilule{cursor:pointer;gap:6px;padding:10px 13px}
+.menu svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.menu>div{position:absolute;top:calc(100% + 6px);right:0;z-index:5;min-width:150px;padding:5px;background:var(--card);border:1px solid var(--ligne);border-radius:16px;box-shadow:0 8px 24px #0003;text-align:left}
+.menu>div button{display:block;width:100%;padding:8px 12px;border-radius:11px;font-size:13px;line-height:19px;text-align:left;white-space:nowrap}
+.menu>div button:hover,.menu>div button[aria-pressed=true]{background:var(--piste)}
+.menu>div button[aria-pressed=true]{font-weight:500}
+:root[data-theme=auto] .menu .v-clair,:root[data-theme=auto] .menu .v-sombre,:root[data-theme=clair] .menu .v-auto,:root[data-theme=clair] .menu .v-sombre,:root[data-theme=sombre] .menu .v-auto,:root[data-theme=sombre] .menu .v-clair{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .barre{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-.barre>.theme{margin-left:auto}
+.barre>.choix{margin-left:auto}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
 .actions form{display:flex}
 .pilule{display:inline-flex;align-items:center;gap:7px;background:var(--piste);border-radius:30px;padding:10px 16px;font-size:13px;line-height:19px;white-space:nowrap}
@@ -37,13 +44,12 @@ h1:has(>.logo){display:flex;align-items:center;justify-content:center;gap:.3em}
 .vide{color:var(--mut);text-align:center;padding:40px 0}
 @media(max-width:600px){
 .barre{justify-content:center}
-.barre>.theme{margin:0 auto}
+.barre>.choix{margin:0 0 0 auto}
 .barre>.actions{order:1;width:100%;justify-content:center}
 .barre:has(>.actions>:only-child){justify-content:space-between}
 .barre:has(>.actions>:only-child)>.actions{order:0;width:auto}
-.barre:has(>.actions>:only-child)>.theme{margin:0 0 0 auto}
 .seul h1{font-size:36px}
-h1:has(>.logo){font-size:min(44px,8.4vw);flex-direction:column;gap:.35em}
+h1:has(>.logo){font-size:min(44px,11vw);flex-direction:column;gap:.35em}
 .logo{width:1.9em;height:1.9em}
 }
 </style>
@@ -54,7 +60,20 @@ h1:has(>.logo){font-size:min(44px,8.4vw);flex-direction:column;gap:.35em}
   try { theme = localStorage.getItem(CLE) || 'auto'; } catch (e) {}
   racine.dataset.theme = theme;
   addEventListener('DOMContentLoaded', function () {
-    var boutons = document.querySelectorAll('[data-t]');
+    // Menus de la langue et du thème : un seul ouvert, fermé au clic dehors, à Échap ou quand le focus en sort.
+    var menus = document.querySelectorAll('.menu'), boutons = document.querySelectorAll('[data-t]');
+    function ouvrir(m, oui) { m.lastElementChild.hidden = !oui; m.firstElementChild.setAttribute('aria-expanded', oui); }
+    function fermer(sauf) { menus.forEach(function (m) { if (m !== sauf) ouvrir(m, false); }); }
+    menus.forEach(function (m) {
+      m.firstElementChild.onclick = function () { var oui = m.lastElementChild.hidden; fermer(m); ouvrir(m, oui); };
+      m.addEventListener('focusout', function (e) { if (e.relatedTarget && !m.contains(e.relatedTarget)) ouvrir(m, false); });
+    });
+    addEventListener('pointerdown', function (e) { fermer(e.target.closest('.menu')); });
+    addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      menus.forEach(function (m) { if (!m.lastElementChild.hidden) m.firstElementChild.focus(); });
+      fermer();
+    });
     function choisir(valeur) {
       racine.dataset.theme = valeur;
       boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.t === valeur); });
@@ -63,9 +82,21 @@ h1:has(>.logo){font-size:min(44px,8.4vw);flex-direction:column;gap:.35em}
       b.onclick = function () {
         choisir(b.dataset.t);
         try { localStorage.setItem(CLE, b.dataset.t); } catch (e) {}
+        var m = b.closest('.menu');
+        ouvrir(m, false);
+        m.firstElementChild.focus();
       };
     });
     choisir(theme);
+    // La langue est écrite par le serveur : le choix est gardé dans un cookie, puis la page est rechargée.
+    document.querySelectorAll('[data-l]').forEach(function (b) {
+      b.onclick = function () {
+        document.cookie = 'langue=' + b.dataset.l + '; Path=/; Max-Age=31536000; SameSite=Lax; Secure';
+        var suite = document.querySelector('[name=suite]');
+        if (location.pathname === '/connexion') location.replace('/?suite=' + encodeURIComponent(suite ? suite.value : '/'));
+        else location.reload();
+      };
+    });
   });
 })();
 </script>

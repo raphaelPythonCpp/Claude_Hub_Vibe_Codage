@@ -51,32 +51,83 @@ def images_chargees(page):
     }""")
 
 
+def choisir_theme(page, choix):
+    page.click('[data-menu=theme] > button')
+    page.click(f'[data-t={choix}]')
+
+
 def theme_memorise(page, nom):
     """Auto suit le système, Clair et Sombre l’emportent sur lui, et le choix reste après rechargement."""
     clair, sombre = 'rgb(242, 242, 244)', 'rgb(0, 0, 0)'
     for choix, systeme, fond in (('sombre', 'light', sombre), ('clair', 'dark', clair), ('auto', 'dark', sombre),
                                  ('auto', 'light', clair)):
         page.emulate_media(color_scheme=systeme)
-        page.click(f'[data-t={choix}]')
+        choisir_theme(page, choix)
         page.reload(wait_until='load')
         vu = page.evaluate("""async () => { await document.fonts.ready; return [
             document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor,
-            document.querySelector('[aria-pressed=true]').dataset.t,
+            document.querySelector('[data-t][aria-pressed=true]').dataset.t,
             [...document.fonts].some(f => f.status === 'error')]; }""")
         verifier(vu == [choix, fond, choix, False], f'{nom} : thème {choix} (système {systeme})', vu)
     verifier(page.evaluate("[...document.fonts].some(f => f.status === 'loaded')"), f'{nom} : polices chargées')
     # Une page hébergée qui enregistre son propre thème sous « theme » ne doit pas toucher à ce choix.
-    page.click('[data-t=sombre]')
+    choisir_theme(page, 'sombre')
     page.evaluate("localStorage.setItem('theme', 'light')")
     page.reload(wait_until='load')
     vu = page.evaluate('document.documentElement.dataset.theme')
     verifier(vu == 'sombre', f'{nom} : thème indépendant de celui des pages hébergées', vu)
-    page.click('[data-t=auto]')
+    choisir_theme(page, 'auto')
+
+
+def menus(page, nom):
+    """Un seul menu ouvert ; Échap et un clic dehors le ferment ; il s’ouvre au clavier."""
+    ouverts = lambda: page.locator('.menu > div:visible').count()
+    bouton = page.locator('[data-menu=theme] > button')
+    bouton.focus()
+    page.keyboard.press('Enter')
+    un = ouverts()
+    page.keyboard.press('Escape')
+    verifier((un, ouverts()) == (1, 0) and bouton.evaluate('b => b === document.activeElement'),
+             f'{nom} : menu au clavier, fermé par Échap')
+    bouton.click()
+    page.mouse.click(5, 400)
+    verifier(ouverts() == 0, f'{nom} : menu fermé par un clic dehors')
+
+
+def langues(navigateur, s, nom, mots):
+    """Langue du navigateur par défaut, choix gardé après rechargement et sur la page de connexion."""
+    attendus = {'fr': ('fr', 'Présentation', 'Déconnexion', 'Mot de passe'),
+                'en': ('en-GB', 'Overview', 'Log out', 'Password'), 'zh': ('zh-CN', '简介', '退出登录', '密码')}
+    for locale, code in (('fr-FR', 'fr'), ('en-US', 'en'), ('zh-CN', 'zh'), ('de-DE', 'en')):
+        contexte = navigateur.new_context(locale=locale, viewport={'width': 375, 'height': 800})
+        page = contexte.new_page()
+        erreurs = []
+        surveiller(page, s.base, erreurs)
+        entrer(page, s.base, mots['MDP_VISITEUR'])
+        vu = lambda: (page.get_attribute('html', 'lang'), page.locator('h2').first.inner_text(),
+                      page.locator('form[action="/deconnexion"] button').inner_text())
+        verifier(vu() == attendus[code][:3], f'{nom} : navigateur {locale} → {code}', vu())
+        contexte_langue = code
+        for choix in ('zh', 'en', 'fr'):
+            if choix == contexte_langue:
+                continue
+            page.click('[data-menu=langue] > button')
+            with page.expect_navigation():
+                page.click(f'[data-l={choix}]')
+            page.reload(wait_until='load')
+            verifier(vu() == attendus[choix][:3], f'{nom} : {locale}, choix {choix} gardé', vu())
+            contexte_langue = choix
+        verifier(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{nom} : {locale} tient en 375 px')
+        page.click('form[action="/deconnexion"] button')
+        page.wait_for_load_state('load')
+        verifier(page.locator('label').inner_text() == attendus[contexte_langue][3], f'{nom} : {locale}, connexion traduite')
+        verifier(not erreurs, f'{nom} : aucune erreur dans le navigateur ({locale})', erreurs[:8])
+        contexte.close()
 
 
 def parcourir(navigateur, s, nom, mots, captures):
     for niveau in ('admin', 'visiteur'):
-        contexte = navigateur.new_context(viewport={'width': 1100, 'height': 800})
+        contexte = navigateur.new_context(viewport={'width': 1100, 'height': 800}, locale='fr-FR')
         contexte.route('**/*', lambda route: route.continue_()
                        if route.request.url.startswith((s.base, 'data:', 'blob:')) else route.abort())
         page = contexte.new_page()
@@ -92,6 +143,7 @@ def parcourir(navigateur, s, nom, mots, captures):
             verifier(page.locator('section img').count() > 0, f'{nom} : des aperçus sur l’accueil {niveau}')
         if niveau == 'admin':
             theme_memorise(page, nom)
+            menus(page, nom)
         if captures:
             page.screenshot(path=str(captures / f'{nom}-{niveau}.png'), full_page=False)
         liens = page.eval_on_selector_all('section[data-type=page] a, section[data-type=fichiers] a[href$=".html"]',

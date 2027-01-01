@@ -187,8 +187,9 @@ def gabarits():
     commun = re.sub(r'url\((polices/[\w.-]+)\)', lambda m: 'url(data:font/woff2;base64,' +
                     base64.b64encode((dossier / m[1]).read_bytes()).decode() + ')',
                     (dossier / 'commun.html').read_text(encoding='utf-8'))
-    return {p.stem: p.read_text(encoding='utf-8').replace('<!-- commun -->', commun)
-            for p in sorted(dossier.glob('*.html')) if p.stem != 'commun'}
+    choix = (dossier / 'choix.html').read_text(encoding='utf-8')  # menus de la langue et du thème
+    return {p.stem: p.read_text(encoding='utf-8').replace('<!-- commun -->', commun).replace('<!-- choix -->', choix)
+            for p in sorted(dossier.glob('*.html')) if p.stem not in ('commun', 'choix')}
 
 
 def verifier_chemin(relatif):
@@ -291,6 +292,20 @@ def verifier_contenu(manifeste, c, ids):
         raise Erreur(f'{manifeste["nom"]}/{c["id"]} : un contenu « sensible » ne peut pas être visible par défaut')
 
 
+def verifier_traductions(manifeste, c, elements):
+    """Un site traduit (« traductions » du manifeste) l'est en entier : un texte oublié arrête la construction."""
+    for langue, site in manifeste.get('traductions', {}).items():
+        texte = c.get(langue, {})
+        voulus = {cle: c[cle] for cle in ('titre', 'section', 'paragraphes', 'texte', 'etapes') if c.get(cle)}
+        if elements:
+            voulus['noms'] = [e['nom'] for e in elements]
+        manquants = [cle for cle, v in voulus.items() if not texte.get(cle) or
+                     isinstance(v, list) and len(texte[cle]) != len(v)]
+        manquants += [cle for cle in ('mention', 'mention_detail') if manifeste.get(cle) and not site.get(cle)]
+        if manquants:
+            raise Erreur(f'{manifeste["nom"]}/{c["id"]} : traduction « {langue} » incomplète : {", ".join(manquants)}')
+
+
 def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnelles=False, niveaux=None):
     nom = manifeste['nom']
     source = PROJETS / manifeste['source'] if manifeste['source'] != '.' else ICI
@@ -306,6 +321,8 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
                     'categorie'):
             if c.get(cle):
                 sortie_c[cle] = c[cle]
+        for langue in manifeste.get('traductions', {}):
+            sortie_c[langue] = c.get(langue, {})
         elements, propres = [], set()
         for spec in c.get('fichiers', []):
             for chemin, logique, affiche, repli, regles in fichiers_de(spec, source):
@@ -327,6 +344,7 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
                 elements.append(e)
         if elements:
             sortie_c['elements'] = elements
+        verifier_traductions(manifeste, c, elements)
         contenus.append(sortie_c)
 
     ids_presents = {c['id'] for c in contenus}
@@ -392,6 +410,8 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
     for c in contenus:
         textes = ' '.join([c['titre'], *c.get('paragraphes', []), c.get('texte', ''), *c.get('etapes', []),
                            *(e['nom'] for e in c.get('elements', []))])
+        for langue in manifeste.get('traductions', {}):
+            textes += ' ' + ' '.join(t for v in c[langue].values() for t in ([v] if isinstance(v, str) else v))
         if c['id'] not in sensibles and noms.present(textes):
             raise Erreur(f'{nom}/{c["id"]} : un texte contient un nom tiré des données')
         if c['id'] in visibles_defaut and NOMS_PERSONNELS.search(textes):
@@ -404,7 +424,8 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
     site = {'nom': nom, 'titre': manifeste['titre'], 'hote': hote, 'niveaux': niveaux, 'contenus': contenus,
             'fichiers': liste, 'hub': manifeste.get('hub', False), 'depot': manifeste.get('depot', ''),
             'mention': manifeste.get('mention', ''),
-            'mention_detail': manifeste.get('mention_detail', ''), 'icone': icone}
+            'mention_detail': manifeste.get('mention_detail', ''), 'icone': icone,
+            'traductions': manifeste.get('traductions', {})}
     serveur = (ICI / 'serveur' / 'worker.js').read_text(encoding='utf-8')
     (public / '_worker.js').write_text(
         f'const SITE = {json.dumps(site, ensure_ascii=False)};\n'

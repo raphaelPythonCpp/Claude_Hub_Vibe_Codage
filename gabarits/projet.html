@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="{{m_lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +34,7 @@ figcaption{font-size:13px;color:var(--mut);padding:9px 0 2px}
 .liste.fichiers a::after{content:none}
 @media(max-width:600px){
 main{padding:12px 10px 30px}
-h1{margin-top:30px}
+h1{font-size:min(44px,11vw);margin-top:30px;text-wrap:balance}
 h2{font-size:23px;margin:38px 0 12px}
 .galerie{flex-direction:column;align-items:center}
 figure{flex:none;width:100%}
@@ -53,10 +53,10 @@ main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) .btn{position:st
 <main>
 <div class="barre">
 <div class="actions">
-{{#admin}}<a class="pilule" href="/reglages">Qui voit quoi</a>{{/admin}}
-<form method="post" action="/deconnexion"><button class="pilule">Déconnexion</button></form>
+{{#admin}}<a class="pilule" href="/reglages">{{m_qui}}</a>{{/admin}}
+<form method="post" action="/deconnexion"><button class="pilule">{{m_deconnexion}}</button></form>
 </div>
-<div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div>
+<!-- choix -->
 </div>
 <h1>{{#icone}}<img class="logo" src="{{icone}}" alt="">{{/icone}}{{titre}}</h1>
 {{#blocs}}
@@ -75,7 +75,7 @@ main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) .btn{position:st
 {{#videos}}<figure><video controls preload="metadata" src="{{href}}"></video></figure>
 {{/videos}}
 {{#boucles}}<figure class="boucle"><video autoplay loop muted playsinline preload="auto" src="{{href}}" aria-label="{{nom}}"></video>
-<div class="curseur"><button type="button" class="pilule"></button><input type="range" min="0" max="1000" value="0" aria-label="Position dans la vidéo"></div></figure>
+<div class="curseur"><button type="button" class="pilule" data-lire="{{m_lire}}" data-pause="{{m_pause}}"></button><input type="range" min="0" max="1000" value="0" aria-label="{{m_position}}"></div></figure>
 {{/boucles}}
 <div class="galerie">
 {{#images}}<figure class="{{#portrait}}portrait{{/portrait}}"><img src="{{href}}" alt="{{nom}}" loading="lazy"><figcaption>{{nom}}</figcaption></figure>
@@ -87,7 +87,7 @@ main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) .btn{position:st
 </div>{{/liste}}
 </section>
 {{/blocs}}
-{{^blocs}}<p class="vide">Rien à afficher pour cet accès.</p>{{/blocs}}
+{{^blocs}}<p class="vide">{{m_vide}}</p>{{/blocs}}
 {{#mention}}<p class="mention">{{.}}</p>{{/mention}}
 {{#mentionDetail}}<p class="mention-detail">{{.}}</p>{{/mentionDetail}}
 </main>
@@ -96,12 +96,13 @@ main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) .btn{position:st
 for (const f of document.querySelectorAll('figure.boucle')) {
   const v = f.querySelector('video'), b = f.querySelector('button'), c = f.querySelector('input');
   let tire = false, lecture = true;
-  const montrer = () => { b.textContent = v.paused ? '▶' : '❚❚'; b.setAttribute('aria-label', v.paused ? 'Lire' : 'Pause'); };
-  const lacher = () => { if (!tire) return; tire = false; if (lecture) v.play(); };
+  const jouer = () => v.play().catch(() => {});
+  const montrer = () => { b.textContent = v.paused ? '▶' : '❚❚'; b.setAttribute('aria-label', v.paused ? b.dataset.lire : b.dataset.pause); };
+  const lacher = () => { if (!tire) return; tire = false; if (lecture) jouer(); };
   const suivre = () => { if (!tire && v.duration) c.value = v.currentTime / v.duration * 1000; requestAnimationFrame(suivre); };
   c.addEventListener('input', () => { tire = true; v.pause(); if (v.duration) v.currentTime = c.value / 1000 * v.duration; });
   for (const e of ['change', 'pointerup', 'pointercancel']) c.addEventListener(e, lacher);
-  b.onclick = v.onclick = () => { lecture = v.paused; if (lecture) v.play(); else v.pause(); };
+  b.onclick = v.onclick = () => { lecture = v.paused; if (lecture) jouer(); else v.pause(); };
   v.addEventListener('play', montrer);
   v.addEventListener('pause', montrer);
   montrer();

@@ -23,26 +23,100 @@ const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 's
 
 export default {
   async fetch(request, env, ctx) {
+    // Une page reste à écrire après le routage : sa langue dépend de la requête.
+    const ecrire = r => r instanceof Response ? r : page(r, langueDe(request));
     try {
-      return await router(request, env, ctx);
+      return ecrire(await router(request, env, ctx));
     } catch (e) {
       console.error(e && e.stack || e);
-      return message(500, 'Erreur', 'Erreur du serveur.');
+      return ecrire(message(500, 'm_erreur', 'm_erreur_serveur'));
     }
   },
 };
+
+// ---------- langues ----------
+
+// Textes des pages ; ceux des contenus viennent du manifeste (« traductions » et une clé par langue dans un contenu).
+const MOTS = {
+  fr: {
+    m_lang: 'fr', m_court: 'FR', m_nom: 'Français', m_langue: 'Langue', m_theme: 'Thème', m_auto: 'Auto',
+    m_clair: 'Clair', m_sombre: 'Sombre', m_qui: 'Qui voit quoi', m_deconnexion: 'Déconnexion',
+    m_vide: 'Rien à afficher pour cet accès.', m_position: 'Position dans la vidéo', m_lire: 'Lire', m_pause: 'Pause',
+    m_protege: 'Site protégé', m_mdp: 'Mot de passe', m_entrer: 'Entrer', m_incorrect: 'Mot de passe incorrect.',
+    m_essais: 'Trop d’essais. Réessaie dans {n} min.', m_accueil: 'Accueil', m_retour: '‹ Retour',
+    m_enregistres: 'Réglages enregistrés.', m_donnees: 'Données personnelles', m_invite: 'visiteur',
+    m_admin_tout: 'L’administrateur voit toujours tout.', m_enregistrer: 'Enregistrer',
+    m_defaut: 'Revenir aux valeurs par défaut', m_aucun: 'Aucun autre mot de passe n’est configuré.',
+    m_introuvable: 'Introuvable', m_page_introuvable: 'Cette page n’existe pas ou n’est pas accessible avec ce mot de passe.',
+    m_mauvaise_adresse: 'Cette adresse n’est pas celle du site.', m_indisponible: 'Indisponible',
+    m_non_configure: 'Ce site n’est pas configuré.', m_refuse: 'Refusé', m_methode: 'Méthode non autorisée.',
+    m_trop_longue: 'Requête trop longue.', m_refusee: 'Requête refusée.', m_erreur: 'Erreur',
+    m_erreur_serveur: 'Erreur du serveur.',
+  },
+  en: {
+    m_lang: 'en-GB', m_court: 'EN', m_nom: 'English (UK)', m_langue: 'Language', m_theme: 'Theme', m_auto: 'Auto',
+    m_clair: 'Light', m_sombre: 'Dark', m_qui: 'Who sees what', m_deconnexion: 'Log out',
+    m_vide: 'Nothing to show with this access.', m_position: 'Position in the video', m_lire: 'Play', m_pause: 'Pause',
+    m_protege: 'Protected site', m_mdp: 'Password', m_entrer: 'Enter', m_incorrect: 'Incorrect password.',
+    m_essais: 'Too many attempts. Try again in {n} min.', m_accueil: 'Home', m_retour: '‹ Back',
+    m_enregistres: 'Settings saved.', m_donnees: 'Personal data', m_invite: 'visitor',
+    m_admin_tout: 'The administrator always sees everything.', m_enregistrer: 'Save',
+    m_defaut: 'Restore defaults', m_aucun: 'No other password is set up.',
+    m_introuvable: 'Not found', m_page_introuvable: 'This page does not exist or cannot be opened with this password.',
+    m_mauvaise_adresse: 'This is not the address of the site.', m_indisponible: 'Unavailable',
+    m_non_configure: 'This site is not set up.', m_refuse: 'Refused', m_methode: 'Method not allowed.',
+    m_trop_longue: 'Request too long.', m_refusee: 'Request refused.', m_erreur: 'Error',
+    m_erreur_serveur: 'Server error.',
+  },
+  zh: {
+    m_lang: 'zh-CN', m_court: '中', m_nom: '中文（简体）', m_langue: '语言', m_theme: '主题', m_auto: '自动',
+    m_clair: '浅色', m_sombre: '深色', m_qui: '可见内容设置', m_deconnexion: '退出登录',
+    m_vide: '当前访问权限下没有可显示的内容。', m_position: '视频进度', m_lire: '播放', m_pause: '暂停',
+    m_protege: '受保护的网站', m_mdp: '密码', m_entrer: '进入', m_incorrect: '密码错误。',
+    m_essais: '尝试次数过多。请在 {n} 分钟后重试。', m_accueil: '首页', m_retour: '‹ 返回',
+    m_enregistres: '设置已保存。', m_donnees: '个人数据', m_invite: '访客',
+    m_admin_tout: '管理员始终可以看到全部内容。', m_enregistrer: '保存',
+    m_defaut: '恢复默认设置', m_aucun: '尚未设置其他密码。',
+    m_introuvable: '页面不存在', m_page_introuvable: '该页面不存在，或无法用此密码访问。',
+    m_mauvaise_adresse: '此地址不是本网站的地址。', m_indisponible: '暂不可用',
+    m_non_configure: '本网站尚未完成配置。', m_refuse: '已拒绝', m_methode: '不允许的请求方式。',
+    m_trop_longue: '请求过长。', m_refusee: '请求被拒绝。', m_erreur: '错误',
+    m_erreur_serveur: '服务器错误。',
+  },
+};
+
+// Un site sans traductions reste en français, sans bouton de langue.
+const LANGUES = ['fr', ...Object.keys(SITE.traductions || {})];
+
+// Le choix fait sur le site, sinon la langue du navigateur : la première connue parmi celles qu'il demande, anglais
+// s'il n'en demande aucune de connue, français s'il ne dit rien.
+function langueDe(request) {
+  if (LANGUES.length === 1) return 'fr';
+  const choix = /(?:^|;)\s*langue=([a-z]+)/.exec(request.headers.get('cookie') || '');
+  if (choix && LANGUES.includes(choix[1])) return choix[1];
+  const voulues = (request.headers.get('accept-language') || '').split(',').map(v => {
+    const [code, ...options] = v.split(';').map(s => s.trim());
+    const q = options.find(o => o.startsWith('q='));
+    return { code: code.split('-')[0].toLowerCase(), q: q ? Number(q.slice(2)) : 1 };
+  }).filter(v => v.code && v.q > 0).sort((a, b) => b.q - a.q);
+  if (!voulues.length) return 'fr';
+  const connue = voulues.find(v => LANGUES.includes(v.code));
+  return connue ? connue.code : LANGUES.includes('en') ? 'en' : 'fr';
+}
+
+const traduire = (c, langue) => (c[langue] ? { ...c, ...c[langue] } : c);
 
 async function router(request, env, ctx) {
   const url = new URL(request.url);
   // Seule l'adresse de production répond : chaque ancien déploiement (<hasard>.projet.pages.dev) reste en ligne
   // avec ses anciens secrets et ses anciens fichiers.
   if (SITE.hote && url.hostname !== SITE.hote)
-    return message(404, 'Introuvable', 'Cette adresse n’est pas celle du site.');
+    return message(404, 'm_introuvable', 'm_mauvaise_adresse');
   const mdps = motsDePasse(env);
-  if (!configure(env, mdps)) return message(503, 'Indisponible', 'Ce site n’est pas configuré.');
+  if (!configure(env, mdps)) return message(503, 'm_indisponible', 'm_non_configure');
   const chemin = url.pathname;
   const lecture = request.method === 'GET' || request.method === 'HEAD';
-  if (!lecture && request.method !== 'POST') return message(405, 'Refusé', 'Méthode non autorisée.');
+  if (!lecture && request.method !== 'POST') return message(405, 'm_refuse', 'm_methode');
 
   if (chemin === '/robots.txt' && lecture)
     return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain', ...ENTETES } });
@@ -55,10 +129,10 @@ async function router(request, env, ctx) {
     if (!memeOrigine(request, url)) return refus();
     return rediriger('/', { 'set-cookie': cookie('', 0) });
   }
-  if (chemin === '/reglages') return reglages(request, env, url, mdps, session);
+  if (chemin === '/reglages') return reglages(request, env, url, mdps, session, langueDe(request));
   if (chemin === '/' && lecture) {
     if (!session) return pageConnexion(200, destination(url.searchParams.get('suite')));
-    return accueil(env, session);
+    return accueil(env, session, langueDe(request));
   }
   if (chemin.startsWith('/c/') && lecture) return contenu(request, env, ctx, url, session);
   return introuvable();
@@ -144,7 +218,7 @@ const COMPTER = 'INSERT INTO essais (cle, n, debut) VALUES (?1, 1, ?2) ' +
 async function connexion(request, env, url, mdps) {
   if (!memeOrigine(request, url)) return refus();
   const formulaire = await lireFormulaire(request);
-  if (!formulaire) return message(413, 'Refusé', 'Requête trop longue.');
+  if (!formulaire) return message(413, 'm_refuse', 'm_trop_longue');
   const mdp = formulaire.get('mdp') || '';
   const suite = destination(formulaire.get('suite'));
   const t = maintenant();
@@ -152,7 +226,7 @@ async function connexion(request, env, url, mdps) {
   const cles = LIMITES.map(l => ({ ...l, id: `${SITE.nom}|${l.cle(ip)}` }));
   const bloque = (l, debut) => {
     const attente = Math.max(1, debut + l.fenetre - t);
-    return pageConnexion(429, suite, `Trop d’essais. Réessaie dans ${Math.ceil(attente / 60)} min.`,
+    return pageConnexion(429, suite, m => m.m_essais.replace('{n}', Math.ceil(attente / 60)),
       { 'retry-after': String(attente) });
   };
 
@@ -179,7 +253,7 @@ async function connexion(request, env, url, mdps) {
       const r = await env.DB.prepare(COMPTER).bind(l.id, t, l.fenetre).first();
       if (r.n > l.max) return bloque(l, r.debut);
     }
-    if (!niveau) return pageConnexion(401, suite, 'Mot de passe incorrect.');
+    if (!niveau) return pageConnexion(401, suite, m => m.m_incorrect);
     // Une réussite rend son essai, sans effacer les échecs.
     await env.DB.batch(cles.map(l => env.DB.prepare('UPDATE essais SET n = n - 1 WHERE cle = ?1 AND n > 0').bind(l.id)));
   }
@@ -224,15 +298,17 @@ async function visibles(env, niveau) {
 
 const adresse = chemin => '/c/' + chemin.split('/').map(encodeURIComponent).join('/');
 
-async function accueil(env, session) {
+async function accueil(env, session, langue) {
   const vus = await visibles(env, session.niveau);
   const parId = new Map(SITE.contenus.map(c => [c.id, c]));
   const blocs = [];
-  for (const c of SITE.contenus) {
+  for (const source of SITE.contenus) {
+    const c = traduire(source, langue);
     if (!vus.has(c.id) || c.type === 'apercu' || c.type === 'donnees') continue;
     const bloc = { id: c.id, titre: c.titre, type: c.type, paragraphes: c.paragraphes || [], haut: c.haut,
       section: c.section };
-    const elements = (c.elements || []).map(e => ({ href: adresse(e.chemin), nom: e.nom, portrait: !!e.portrait }));
+    const elements = (c.elements || []).map((e, i) =>
+      ({ href: adresse(e.chemin), nom: c.noms?.[i] ?? e.nom, portrait: !!e.portrait }));
     if (c.type === 'captures') bloc.images = elements;
     if (c.type === 'video') bloc[c.boucle ? 'boucles' : 'videos'] = elements;
     if (c.type === 'page') bloc.pages = { entrees: elements };
@@ -245,8 +321,9 @@ async function accueil(env, session) {
     bloc.categorie = c.categorie;
     blocs.push(bloc);
   }
-  const vue = { titre: SITE.titre, admin: session.niveau === 'admin', depot: SITE.depot, mention: SITE.mention,
-    mentionDetail: SITE.mention_detail, blocs };
+  const mention = SITE.traductions?.[langue] || SITE;
+  const vue = { titre: SITE.titre, admin: session.niveau === 'admin', depot: SITE.depot, mention: mention.mention,
+    mentionDetail: mention.mention_detail, blocs };
   if (SITE.hub) {
     // Les cartes sont rangées par catégorie ; une catégorie sans carte visible n'apparaît pas.
     const groupes = new Map();
@@ -275,7 +352,7 @@ function pageConnexion(statut, suite, texte, entetes) {
   return html(statut, 'connexion', { titre: SITE.titre, suite: suite || '/', message: texte || '' }, entetes);
 }
 
-async function reglages(request, env, url, mdps, session) {
+async function reglages(request, env, url, mdps, session, langue) {
   if (!session) return rediriger('/?suite=%2Freglages');
   if (session.niveau !== 'admin') return introuvable();
   const niveaux = [...mdps.keys()].filter(n => n !== 'admin');
@@ -283,7 +360,7 @@ async function reglages(request, env, url, mdps, session) {
   if (request.method === 'POST') {
     if (!memeOrigine(request, url)) return refus();
     const formulaire = await lireFormulaire(request);
-    if (!formulaire) return message(413, 'Refusé', 'Requête trop longue.');
+    if (!formulaire) return message(413, 'm_refuse', 'm_trop_longue');
     // Seuls les écarts aux valeurs par défaut sont gardés dans la base.
     const ecarts = [];
     if (!formulaire.has('defaut'))
@@ -306,16 +383,16 @@ async function reglages(request, env, url, mdps, session) {
   for (const niveau of niveaux) vus.set(niveau, await coches(env, niveau));
   return html(200, 'reglages', {
     titre: SITE.titre,
-    message: url.searchParams.has('ok') ? 'Réglages enregistrés.' : '',
+    message: url.searchParams.has('ok') ? m => m.m_enregistres : '',
     aNiveaux: niveaux.length > 0,
-    niveaux: niveaux.map(niveau => ({
-      nom: niveau,
-      cases: SITE.contenus.map(c => ({
+    niveaux: niveaux.map(niveau => ({ niveau, nom: niveau === 'visiteur' ? MOTS[langue].m_invite : niveau })).map(({ niveau, nom }) => ({
+      nom,
+      cases: SITE.contenus.map(source => traduire(source, langue)).map(c => ({
         titre: c.titre,
         sensible: c.sensible || '',
         champ: `v|${niveau}|${cleReglage(c)}`,
         coche: vus.get(niveau).has(c.id),
-        libelle: `${c.titre} : ${niveau}`,
+        libelle: `${c.titre} – ${nom}`,
       })),
     })),
   });
@@ -414,8 +491,17 @@ function extrait(source, debut, fin, taille, ctx) {
 
 // ---------- réponses et gabarits ----------
 
-function html(statut, gabarit, vue, entetes = {}) {
-  return new Response(rendre(GABARITS[gabarit], { icone: SITE.icone, ...vue }), {
+// La page est décrite ici et écrite par page(), une fois la langue connue. Dans « vue », une fonction reçoit les mots
+// de cette langue.
+const html = (statut, gabarit, vue, entetes = {}) => ({ statut, gabarit, vue, entetes });
+
+function page({ statut, gabarit, vue, entetes }, langue) {
+  const mots = MOTS[langue];
+  const valeurs = Object.fromEntries(Object.entries(vue).map(([k, v]) => [k, typeof v === 'function' ? v(mots) : v]));
+  const langues = LANGUES.map(code =>
+    ({ code, nom: MOTS[code].m_nom, balise: MOTS[code].m_lang, actif: String(code === langue) }));
+  return new Response(rendre(GABARITS[gabarit],
+    { icone: SITE.icone, ...mots, aLangues: LANGUES.length > 1, langues, ...valeurs }), {
     status: statut,
     headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP,
@@ -424,12 +510,13 @@ function html(statut, gabarit, vue, entetes = {}) {
   });
 }
 
+// Titre et texte : des clés de MOTS.
 function message(statut, titre, texte) {
-  return html(statut, 'message', { titre, message: texte });
+  return html(statut, 'message', { titre: m => m[titre], message: m => m[texte] });
 }
 
-const introuvable = () => message(404, 'Introuvable', 'Cette page n’existe pas ou n’est pas accessible avec ce mot de passe.');
-const refus = () => message(403, 'Refusé', 'Requête refusée.');
+const introuvable = () => message(404, 'm_introuvable', 'm_page_introuvable');
+const refus = () => message(403, 'm_refuse', 'm_refusee');
 
 function rediriger(vers, entetes = {}) {
   return new Response(null, { status: 303, headers: { location: vers, 'cache-control': 'no-store', ...ENTETES, ...entetes } });

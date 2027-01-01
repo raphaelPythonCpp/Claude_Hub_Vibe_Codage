@@ -220,6 +220,9 @@ def main():
                 local.sql(travail, dossier, 'DELETE FROM essais')
                 with Serveur(travail, dossier, mots) as s:
                     parcourir(navigateur, s, nom, mots, captures)
+                    if nom == 'essai-traduit':
+                        local.sql(travail, dossier, 'DELETE FROM essais')
+                        langues(navigateur, s, nom, mots)
             navigateur.close()
     finally:
         shutil.rmtree(travail, ignore_errors=True)

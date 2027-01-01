@@ -149,7 +149,8 @@ def ordre(config):
     return [nom for noms in config['categories'].values() for nom in noms]
 
 def manifeste_hub(config, manifestes, adresses):
-    """Le hub est déduit de la liste des sites : une carte et un aperçu par projet."""
+    """Le hub est déduit de la liste des projets : une carte et un aperçu chacun. Un projet sans site est dans
+    « existants », avec le lien de son dépôt GitHub et une image prise sur GitHub."""
     contenus = []
     for categorie, nom in ((c, n) for c, noms in config['categories'].items() for n in noms):
         if nom in manifestes:

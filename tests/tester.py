@@ -516,6 +516,7 @@ def refus_de_construction(travail):
     titre('la construction refuse ce qui ferait fuiter')
     config = construire.lire_json(HUB / 'sites.json')
     manifestes = {p.stem: construire.lire_json(p) for p in (HUB / 'manifestes').glob('*.json')}
+    manifestes['essai-traduit'] = construire.lire_json(local.TRADUIT)
     proteges = construire.noms_proteges(manifestes)
     paires, _, lieux = noms_du_classement()
     un_nom = sorted(paires)[0]
@@ -555,9 +556,9 @@ def refus_de_construction(travail):
     verifier(not proteges.present(hasard.decode('utf-8', 'ignore'), False) and proteges.present(f'à {un_mot} hier'),
              'un mot seul ne bloque pas un fichier binaire, mais bloque un texte')
 
-    essai('traduction oubliée', 'super-screen-recorder', 'traduction « zh » incomplète',
+    essai('traduction oubliée', 'essai-traduit', 'traduction « zh » incomplète',
           lambda m: contenu(m, 'captures')['zh']['noms'].pop())
-    essai('nom de personne dans une traduction', 'super-screen-recorder', 'contient un nom',
+    essai('nom de personne dans une traduction', 'essai-traduit', 'contient un nom',
           lambda m: contenu(m, 'presentation')['en']['paragraphes'].__setitem__(0, m['traductions']['en']['mention']))
     essai('contenu sensible ouvert au visiteur', 'programme-entrainement', 'sensible',
           lambda m: contenu(m, 'plans').__setitem__('visiteur', True))
@@ -690,7 +691,7 @@ def deploiement_simule(travail):
         if 'ouvert' in pannes and cible.endswith('/c/index.html'):
             return '200'
         if 'github.com' in cible:
-            return '404' if cible.endswith('Super_Screen_Recorder') else '200'
+            return '404' if cible.endswith('Claude_Manim') else '200'
         return {'/c/index.html': '303', '/f/0': '404', '/connexion': '303'}.get(
             next((f for f in ('/c/index.html', '/f/0', '/connexion') if cible.endswith(f)), ''), '200')
 
@@ -717,13 +718,13 @@ def deploiement_simule(travail):
 
         erreur, texte = lancer_deployer('--executer')
         verifier(erreur is None, 'déploiement simulé sans erreur', erreur)
-        verifier(texte.count('contrôle réussi') == 8, 'contrôles en ligne simulés', texte[-600:])
-        verifier('Claude_Super_Screen_Recorder' in texte and texte.count('lien sans réponse') == 1,
+        verifier(texte.count('contrôle réussi') == 7, 'contrôles en ligne simulés', texte[-600:])
+        verifier('Claude_Manim' in texte and texte.count('lien sans réponse') == 1,
                  'lien GitHub manquant signalé')
         cles = json.loads((d / 'PRIVE.json').read_text())['cles_signature']
         secrets_ = [(a[1][a[1].index('--project-name') + 1], a[1][3], a[2].strip()) for a in appels
                     if a[0] == 'wrangler' and a[1][:3] == ('pages', 'secret', 'put')]
-        verifier(len(secrets_) == 24 and len(set(cles.values())) == 8, 'trois secrets par site, une clé par site')
+        verifier(len(secrets_) == 21 and len(set(cles.values())) == 7, 'trois secrets par site, une clé par site')
         valeurs = {v for _, _, v in secrets_}
         verifier(not any(v in texte for v in valeurs), 'aucun secret affiché')
         verifier(not any(v in json.dumps([a[1] for a in appels if a[0] == 'wrangler']) or
@@ -731,7 +732,7 @@ def deploiement_simule(travail):
                  'aucun secret dans les arguments ni les appels à l’API')
         deploiements = [a[1][a[1].index('--project-name') + 1] for a in appels
                         if a[0] == 'wrangler' and a[1][:2] == ('pages', 'deploy')]
-        verifier(len(deploiements) == 8 and deploiements[-1] == 'hub-vibe-codage', 'le hub est déployé en dernier',
+        verifier(len(deploiements) == 7 and deploiements[-1] == 'hub-vibe-codage', 'le hub est déployé en dernier',
                  deploiements)
         for n in deploiements:
             i_patch = next(i for i, a in enumerate(appels) if a[:2] == ('api', 'PATCH') and a[2].endswith('/' + n))
@@ -941,6 +942,7 @@ def classement_avec_donnees(travail, noms):
 def construction(sites, travail, noms):
     titre('contenu des sites construits')
     manifestes = {p.stem: construire.lire_json(p) for p in (HUB / 'manifestes').glob('*.json')}
+    manifestes['essai-traduit'] = construire.lire_json(local.TRADUIT)
     modeles = construire.lire_json(HUB / 'PRIVE.json', {}).get('formats', {})
     sensibles = fichiers_sensibles()
     for nom, dossier in sites.items():

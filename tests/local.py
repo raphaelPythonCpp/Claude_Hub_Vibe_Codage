@@ -20,6 +20,7 @@ sys.path.insert(0, str(HUB))
 import construire  # noqa: E402
 import deployer  # noqa: E402
 
+TRADUIT = HUB / 'manifestes' / 'essais' / 'traduit.json'  # un site fr / en / zh, jamais mis en ligne
 CLE_TEST = 'cle-de-signature-factice-' + secrets.token_hex(16)
 
 
@@ -40,6 +41,10 @@ def preparer(travail, donnees_personnelles=False, sous_dossier='sites', niveaux=
     sites = construire.construire([], travail / sous_dossier, donnees_personnelles, adresses={}, niveaux=niveaux)
     wrangler = deployer.commande_wrangler()
     config = construire.lire_json(HUB / 'sites.json')
+    manifestes = {p.stem: construire.lire_json(p) for p in (HUB / 'manifestes').glob('*.json')}
+    traduit = construire.lire_json(TRADUIT)
+    sites[traduit['nom']] = construire.construire_site(traduit, travail / sous_dossier, config, {},
+                                                       construire.noms_proteges(manifestes), donnees_personnelles, niveaux)
     subprocess.run([*wrangler, 'd1', 'execute', config['base'], '--local', '--persist-to', str(travail / 'd1'),
                     '--file', str(HUB / 'schema.sql')], cwd=sites[config['hub']['nom']], env=environnement(travail),
                    check=True, capture_output=True, text=True)

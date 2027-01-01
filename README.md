@@ -1,6 +1,6 @@
 # Hub Vibe Codage
 
-Un site Cloudflare Pages par projet et une page d'accueil qui les réunit : https://hub-vibe-codage.pages.dev.
+Un site Cloudflare Pages pour les projets qui n'en avaient pas et une page d'accueil qui les réunit tous : https://hub-vibe-codage.pages.dev.
 
 Chaque site est protégé côté serveur ; le mot de passe visiteur ci-dessous n'ouvre que ce qui est public.
 
@@ -8,7 +8,6 @@ Chaque site est protégé côté serveur ; le mot de passe visiteur ci-dessous n
 |---|---|
 | https://super-stop-watch.pages.dev | `superstopwatch_visiteur` |
 | https://bloqueur-format-vertical.pages.dev | `bloqueurformatvertical_visiteur` |
-| https://super-screen-recorder.pages.dev | `superscreenrecorder_visiteur` |
 | https://maths-d1j.pages.dev | `maths_visiteur` |
 | https://manim.pages.dev | `manim_visiteur` |
 | https://classement-courses.pages.dev | `classementcourses_visiteur` |

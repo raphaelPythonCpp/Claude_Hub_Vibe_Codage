@@ -194,7 +194,7 @@ def liens_sans_reponse(demandes):
     hub = construire.lire_json(ICI / 'sites.json')['hub']
     if hub['nom'] in demandes and hub.get('depot'):
         liens.add(hub['depot'])
-    return sorted(u for u in liens if curl('-L', u) != '200')
+    return sorted(u for u in liens if curl('-IL', u) != '200')
 
 
 def main():

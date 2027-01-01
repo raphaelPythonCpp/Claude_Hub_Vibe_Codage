@@ -1,3 +1,4 @@
+{{#icone}}<link rel="icon" type="image/png" href="{{icone}}">{{/icone}}
 <style>
 @font-face{font-family:RobotoM;font-weight:300;font-display:swap;src:url(polices/roboto-300.woff2)}
 @font-face{font-family:RobotoM;font-weight:400;font-display:swap;src:url(polices/roboto-400.woff2)}
@@ -17,6 +18,8 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1{font-weight:300;line-height:1.2}
+h1:has(>.logo){display:flex;align-items:center;justify-content:center;gap:.3em}
+.logo{width:1.2em;height:1.2em;flex:none}
 .theme{display:inline-flex;white-space:nowrap;background:var(--piste);border-radius:30px;padding:4px}
 .theme button{padding:6px 16px;border-radius:30px;font-size:13px;line-height:19px}
 .theme button[aria-pressed=true]{background:var(--actif);font-weight:500;box-shadow:0 1px 4px #0002}
@@ -40,6 +43,7 @@ h1{font-weight:300;line-height:1.2}
 .barre:has(>.actions>:only-child)>.actions{order:0;width:auto}
 .barre:has(>.actions>:only-child)>.theme{margin:0 0 0 auto}
 .seul h1{font-size:36px}
+h1:has(>.logo){font-size:min(34px,7vw)}
 }
 </style>
 <script>

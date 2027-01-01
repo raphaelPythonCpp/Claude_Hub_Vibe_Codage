@@ -230,19 +230,22 @@ async function accueil(env, session) {
   const blocs = [];
   for (const c of SITE.contenus) {
     if (!vus.has(c.id) || c.type === 'apercu' || c.type === 'donnees') continue;
-    const bloc = { id: c.id, titre: c.titre, type: c.type, paragraphes: c.paragraphes || [] };
+    const bloc = { id: c.id, titre: c.titre, type: c.type, paragraphes: c.paragraphes || [], haut: c.haut };
     const elements = (c.elements || []).map(e => ({ href: adresse(e.chemin), nom: e.nom, portrait: !!e.portrait }));
     if (c.type === 'captures') bloc.images = elements;
     if (c.type === 'video') bloc.videos = elements;
     if (c.type === 'page') bloc.pages = { entrees: elements };
     if (c.type === 'fichiers') bloc.liste = { fichiers: elements };
-    if (c.url) bloc.lien = { url: c.url, texte: c.texte || c.url, github: c.url.startsWith('https://github.com/') };
+    if (c.url) bloc.lien = { url: c.url, texte: c.texte || c.url, secondaire: c.secondaire,
+      github: c.url.startsWith('https://github.com/') && !c.url.includes('/releases/download/') };
+    if (c.etapes) bloc.guide = { etapes: c.etapes };
     if (c.apercu && vus.has(c.apercu))
       bloc.images = parId.get(c.apercu).elements.map(e => ({ href: adresse(e.chemin), nom: c.titre }));
     bloc.categorie = c.categorie;
     blocs.push(bloc);
   }
-  const vue = { titre: SITE.titre, admin: session.niveau === 'admin', depot: SITE.depot, blocs };
+  const vue = { titre: SITE.titre, admin: session.niveau === 'admin', depot: SITE.depot, mention: SITE.mention,
+    mentionDetail: SITE.mention_detail, blocs };
   if (SITE.hub) {
     // Les cartes sont rangées par catégorie ; une catégorie sans carte visible n'apparaît pas.
     const groupes = new Map();
@@ -253,10 +256,11 @@ async function accueil(env, session) {
     vue.groupes = [...groupes].map(([nom, cartes]) => ({ nom, cartes }));
     return html(200, 'accueil', vue);
   }
-  // Page d'un projet : la présentation, puis le lien, puis le reste (avec un titre) dans l'ordre du manifeste.
-  const rang = b => (b.type === 'texte' ? 0 : b.type === 'lien' ? 1 : 2);
+  // Page d'un projet : la présentation (et ce qui est marqué « haut »), puis les liens, puis le reste dans l'ordre du
+  // manifeste. Un titre pour le reste et pour un lien suivi d'étapes.
+  const rang = b => (b.type === 'texte' || b.haut ? 0 : b.type === 'lien' ? 1 : 2);
   blocs.sort((a, b) => rang(a) - rang(b));
-  for (const b of blocs) b.entete = rang(b) === 2 ? b.titre : '';
+  for (const b of blocs) b.entete = rang(b) === 2 || b.guide ? b.titre : '';
   return html(200, 'projet', vue);
 }
 
@@ -404,7 +408,7 @@ function extrait(source, debut, fin, taille, ctx) {
 // ---------- réponses et gabarits ----------
 
 function html(statut, gabarit, vue, entetes = {}) {
-  return new Response(rendre(GABARITS[gabarit], vue), {
+  return new Response(rendre(GABARITS[gabarit], { icone: SITE.icone, ...vue }), {
     status: statut,
     headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': CSP,

@@ -11,6 +11,12 @@ h1{font-size:42px;margin:34px 0 10px}
 h2{font-size:14px;font-weight:500;color:var(--mut);margin:26px 0 8px}
 [data-type=texte] p{color:var(--mut);max-width:560px;margin:0 auto 8px}
 [data-type=lien]{margin:22px 0 4px}
+[data-type=texte]+[data-type=captures]{margin-top:22px}
+.btn.second{background:var(--piste);color:var(--fg)}
+ol{max-width:560px;margin:14px auto 0;padding-left:22px;text-align:left;color:var(--mut)}
+li{margin-top:6px}
+.mention{font-size:21px;font-weight:700;max-width:640px;margin:34px auto 0}
+.mention-detail{white-space:pre-line;font-size:13px;color:var(--mut);max-width:640px;margin:8px auto 0}
 .galerie{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start}
 figure{background:var(--card);border-radius:26px;padding:10px;flex:1 1 300px;max-width:760px}
 figure.portrait{flex:0 0 280px}
@@ -32,6 +38,10 @@ figure.portrait{flex:none;width:78%}
 main:has([data-type=lien]){padding-bottom:100px}
 [data-type=lien]{margin:0}
 [data-type=lien] .btn{position:fixed;left:14px;right:14px;bottom:14px;z-index:2;box-shadow:0 6px 24px #0005}
+/* Plusieurs liens, ou des étapes sous le bouton : il reste à sa place au lieu d'être collé en bas de l'écran. */
+main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol){padding-bottom:30px}
+main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) [data-type=lien]{margin:22px 0 4px}
+main:has([data-type=lien]~[data-type=lien],[data-type=lien] ol) .btn{position:static;box-shadow:none}
 }
 </style>
 </head>
@@ -44,13 +54,16 @@ main:has([data-type=lien]){padding-bottom:100px}
 </div>
 <div class="theme" role="group" aria-label="Thème"><button type="button" data-t="auto">Auto</button><button type="button" data-t="clair">Clair</button><button type="button" data-t="sombre">Sombre</button></div>
 </div>
-<h1>{{titre}}</h1>
+<h1>{{#icone}}<img class="logo" src="{{icone}}" alt="">{{/icone}}{{titre}}</h1>
 {{#blocs}}
 <section id="{{id}}" data-type="{{type}}">
 {{#entete}}<h2>{{.}}</h2>{{/entete}}
 {{#paragraphes}}<p>{{.}}</p>
 {{/paragraphes}}
-{{#lien}}<a class="btn" href="{{url}}" rel="noreferrer">{{#github}}<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>{{/github}}{{texte}}</a>{{/lien}}
+{{#lien}}<a class="btn{{#secondaire}} second{{/secondaire}}" href="{{url}}" rel="noreferrer">{{#github}}<svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>{{/github}}{{texte}}</a>{{/lien}}
+{{#guide}}<ol>
+{{#etapes}}<li>{{.}}</li>
+{{/etapes}}</ol>{{/guide}}
 {{#pages}}<div class="liste">
 {{#entrees}}<a href="{{href}}">{{nom}}</a>
 {{/entrees}}
@@ -68,6 +81,8 @@ main:has([data-type=lien]){padding-bottom:100px}
 </section>
 {{/blocs}}
 {{^blocs}}<p class="vide">Rien à afficher pour cet accès.</p>{{/blocs}}
+{{#mention}}<p class="mention">{{.}}</p>{{/mention}}
+{{#mentionDetail}}<p class="mention-detail">{{.}}</p>{{/mentionDetail}}
 </main>
 </body>
 </html>

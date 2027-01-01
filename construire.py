@@ -302,7 +302,8 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
             continue
         defaut = {'visiteur': bool(c.get('visiteur')), **c.get('niveaux', {})}
         sortie_c = {'id': c['id'], 'titre': c['titre'], 'type': c['type'], 'defaut': defaut}
-        for cle in ('sensible', 'paragraphes', 'url', 'texte', 'apercu', 'requiert', 'categorie'):
+        for cle in ('sensible', 'paragraphes', 'url', 'texte', 'etapes', 'secondaire', 'haut', 'apercu', 'requiert',
+                    'categorie'):
             if c.get(cle):
                 sortie_c[cle] = c[cle]
         elements, propres = [], set()
@@ -337,6 +338,11 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
     casses = liens_casses(fichiers)
     if casses:
         raise Erreur(f'{nom} : liens cassés\n  ' + '\n  '.join(casses[:30]))
+
+    icone = ''  # PNG intégré aux pages : visible aussi à la connexion, sans ouvrir de fichier sans session
+    if manifeste.get('icone'):
+        png = fichiers_de(manifeste['icone'], source)[0][0].read_bytes()
+        icone = 'data:image/png;base64,' + base64.b64encode(png).decode()
 
     dossier = sortie / nom
     public = dossier / 'public'
@@ -384,7 +390,7 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
             liste[logique].append(entree)
 
     for c in contenus:
-        textes = ' '.join([c['titre'], *c.get('paragraphes', []), c.get('texte', ''),
+        textes = ' '.join([c['titre'], *c.get('paragraphes', []), c.get('texte', ''), *c.get('etapes', []),
                            *(e['nom'] for e in c.get('elements', []))])
         if c['id'] not in sensibles and noms.present(textes):
             raise Erreur(f'{nom}/{c["id"]} : un texte contient un nom tiré des données')
@@ -396,7 +402,9 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
     niveaux = niveaux or (sorted(set(declares) | {'admin'}) if declares is not None else ['admin', 'visiteur'])
     hote = urllib.parse.urlsplit(adresses.get(nom) or '').hostname or ''
     site = {'nom': nom, 'titre': manifeste['titre'], 'hote': hote, 'niveaux': niveaux, 'contenus': contenus,
-            'fichiers': liste, 'hub': manifeste.get('hub', False), 'depot': manifeste.get('depot', '')}
+            'fichiers': liste, 'hub': manifeste.get('hub', False), 'depot': manifeste.get('depot', ''),
+            'mention': manifeste.get('mention', ''),
+            'mention_detail': manifeste.get('mention_detail', ''), 'icone': icone}
     serveur = (ICI / 'serveur' / 'worker.js').read_text(encoding='utf-8')
     (public / '_worker.js').write_text(
         f'const SITE = {json.dumps(site, ensure_ascii=False)};\n'

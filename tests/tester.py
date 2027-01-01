@@ -454,6 +454,10 @@ def personnel(s, site, cookies, noms, sensibles):
             texte = corps.decode('utf-8', 'ignore').lower()
             verifier(not nom_trouve(texte, noms, texte_pur(corps)),
                      f'{nom} : aucun nom du classement dans {logique} ({niveau})')
+            # seule exception : la mention IA du site (consigne commune), au texte exact
+            for mention in (site.get('mention'), site.get('mention_detail')):
+                if mention:
+                    texte = texte.replace(mention.lower(), '')
             verifier(not re.search(r'(?!)', texte),
                      f'{nom} : aucun nom de l’auteur dans {logique} ({niveau})')
 
@@ -670,7 +674,7 @@ def deploiement_simule(travail):
         if 'ouvert' in pannes and cible.endswith('/c/index.html'):
             return '200'
         if 'github.com' in cible:
-            return '404' if 'Super_Screen_Recorder' in cible else '200'
+            return '404' if cible.endswith('Super_Screen_Recorder') else '200'
         return {'/c/index.html': '303', '/f/0': '404', '/connexion': '303'}.get(
             next((f for f in ('/c/index.html', '/f/0', '/connexion') if cible.endswith(f)), ''), '200')
 

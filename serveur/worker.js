@@ -230,10 +230,11 @@ async function accueil(env, session) {
   const blocs = [];
   for (const c of SITE.contenus) {
     if (!vus.has(c.id) || c.type === 'apercu' || c.type === 'donnees') continue;
-    const bloc = { id: c.id, titre: c.titre, type: c.type, paragraphes: c.paragraphes || [], haut: c.haut };
+    const bloc = { id: c.id, titre: c.titre, type: c.type, paragraphes: c.paragraphes || [], haut: c.haut,
+      section: c.section };
     const elements = (c.elements || []).map(e => ({ href: adresse(e.chemin), nom: e.nom, portrait: !!e.portrait }));
     if (c.type === 'captures') bloc.images = elements;
-    if (c.type === 'video') bloc.videos = elements;
+    if (c.type === 'video') bloc[c.boucle ? 'boucles' : 'videos'] = elements;
     if (c.type === 'page') bloc.pages = { entrees: elements };
     if (c.type === 'fichiers') bloc.liste = { fichiers: elements };
     if (c.url) bloc.lien = { url: c.url, texte: c.texte || c.url, secondaire: c.secondaire,
@@ -257,10 +258,16 @@ async function accueil(env, session) {
     return html(200, 'accueil', vue);
   }
   // Page d'un projet : la présentation (et ce qui est marqué « haut »), puis les liens, puis le reste dans l'ordre du
-  // manifeste. Un titre pour le reste et pour un lien suivi d'étapes.
+  // manifeste. Un titre pour la présentation, le reste et un lien suivi d'étapes ; `section` remplace ce titre et
+  // n'est écrit qu'une fois pour des blocs qui se suivent.
   const rang = b => (b.type === 'texte' || b.haut ? 0 : b.type === 'lien' ? 1 : 2);
   blocs.sort((a, b) => rang(a) - rang(b));
-  for (const b of blocs) b.entete = rang(b) === 2 || b.guide ? b.titre : '';
+  let precedent = '';
+  for (const b of blocs) {
+    const nom = b.section || (b.type === 'texte' || rang(b) === 2 || b.guide ? b.titre : '');
+    b.entete = nom !== precedent ? nom : '';
+    precedent = nom;
+  }
   return html(200, 'projet', vue);
 }
 

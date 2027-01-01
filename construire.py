@@ -302,7 +302,7 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
             continue
         defaut = {'visiteur': bool(c.get('visiteur')), **c.get('niveaux', {})}
         sortie_c = {'id': c['id'], 'titre': c['titre'], 'type': c['type'], 'defaut': defaut}
-        for cle in ('sensible', 'paragraphes', 'url', 'texte', 'etapes', 'secondaire', 'haut', 'apercu', 'requiert',
+        for cle in ('sensible', 'paragraphes', 'url', 'texte', 'etapes', 'secondaire', 'haut', 'section', 'boucle', 'apercu', 'requiert',
                     'categorie'):
             if c.get(cle):
                 sortie_c[cle] = c[cle]

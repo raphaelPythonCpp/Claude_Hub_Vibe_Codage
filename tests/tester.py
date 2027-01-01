@@ -473,7 +473,7 @@ def plages(s, site, cookies):
     cas = [('bytes=0-99', 206, tout[:100]), ('bytes=100-', 206, tout[100:]), ('bytes=-100', 206, tout[-100:]),
            (f'bytes={n - 1}-{n + 50}', 206, tout[-1:]), (f'bytes={n}-', 416, b''), ('bytes=5-2', 416, b''),
            ('bytes=a-b', 200, tout), ('bytes=0-1,5-6', 200, tout), ('items=0-1', 200, tout), ('bytes=-0', 416, b''),
-           ('bytes=1000000-1000999', 206, tout[1000000:1001000]), ('bytes=3000000-', 206, tout[3000000:]),
+           ('bytes=1000000-1000999', 206, tout[1000000:1001000]), (f'bytes={n // 2}-', 206, tout[n // 2:]),
            (f'bytes=65535-{n - 2}', 206, tout[65535:n - 1])]
     for plage, voulu, contenu_ in cas:
         statut, e, corps = s.requete('GET', url_de(logique), {'Range': plage}, cookie=c)

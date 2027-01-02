@@ -11,7 +11,6 @@ Chaque site est protégé côté serveur ; le mot de passe visiteur ci-dessous n
 | https://concours-general-maths.pages.dev | `concoursgeneralmaths_visiteur` |
 | https://manim.pages.dev | `manim_visiteur` |
 | https://classement-courses.pages.dev | `classementcourses_visiteur` |
-| https://programme-entrainement.pages.dev | `programmeentrainement_visiteur` |
 | https://hub-vibe-codage.pages.dev | `hubvibecodage_visiteur` |
 
 Contenu du dépôt : serveur commun (`serveur/`), pages (`gabarits/`), construction et mise en ligne, essais. Les

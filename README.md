@@ -8,7 +8,7 @@ Chaque site est protégé côté serveur ; le mot de passe visiteur ci-dessous n
 |---|---|
 | https://super-stop-watch.pages.dev | `superstopwatch_visiteur` |
 | https://bloqueur-format-vertical.pages.dev | `bloqueurformatvertical_visiteur` |
-| https://maths-d1j.pages.dev | `maths_visiteur` |
+| https://concours-general-maths.pages.dev | `concoursgeneralmaths_visiteur` |
 | https://manim.pages.dev | `manim_visiteur` |
 | https://classement-courses.pages.dev | `classementcourses_visiteur` |
 | https://programme-entrainement.pages.dev | `programmeentrainement_visiteur` |

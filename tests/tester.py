@@ -875,7 +875,7 @@ def mauvaise_configuration(travail, dossier, nom):
 
 def changements(travail, sites, lus):
     titre('changement de mot de passe, niveau retiré, cookie d’un autre site, base commune')
-    a, b = 'manim', 'maths'
+    a, b = 'manim', 'concours-general-maths'
     mots = mots_factices(a)
     local.sql(travail, sites[a], 'DELETE FROM essais')
     local.sql(travail, sites[a], 'DELETE FROM reglages')

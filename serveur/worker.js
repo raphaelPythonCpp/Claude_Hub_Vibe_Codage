@@ -132,6 +132,12 @@ async function router(request, env, ctx) {
   if (chemin === '/reglages') return reglages(request, env, url, mdps, session, langueDe(request));
   if (chemin === '/' && lecture) {
     if (!session) return pageConnexion(200, destination(url.searchParams.get('suite')));
+    // Site qui est lui-même une page (« direct » du manifeste) : la première que ce niveau voit.
+    if (SITE.direct.length) {
+      const vus = await visibles(env, session.niveau);
+      const page_ = SITE.direct.find(p => SITE.fichiers[p].some(f => vus.has(f.c)));
+      if (page_) return rediriger(adresse(page_));
+    }
     return accueil(env, session, langueDe(request));
   }
   if (chemin.startsWith('/c/') && lecture) return contenu(request, env, ctx, url, session);

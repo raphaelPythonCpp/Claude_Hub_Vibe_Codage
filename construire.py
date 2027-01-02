@@ -358,6 +358,10 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
     if casses:
         raise Erreur(f'{nom} : liens cassés\n  ' + '\n  '.join(casses[:30]))
 
+    absentes = [p for p in manifeste.get('direct', []) if p not in fichiers]
+    if absentes:
+        raise Erreur(f'{nom} : « direct » désigne une page absente : {", ".join(absentes)}')
+
     icone = ''  # PNG intégré aux pages : visible aussi à la connexion, sans ouvrir de fichier sans session
     if manifeste.get('icone'):
         png = fichiers_de(manifeste['icone'], source)[0][0].read_bytes()
@@ -390,13 +394,18 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
                 (public / 'f' / alea).write_bytes(donnees)
                 origines[cle] = (alea, hashlib.sha256(donnees).hexdigest()[:24], len(donnees), donnees)
             alea, empreinte, taille, donnees = origines[cle]
-            if v['c'] in visibles_defaut and NOMS_PERSONNELS.search(donnees.decode('utf-8', 'ignore')):
+            texte_visible = donnees.decode('utf-8', 'ignore')
+            for m in (manifeste.get('mention'), manifeste.get('mention_detail')):  # seule exception : la mention IA
+                texte_visible = texte_visible.replace(m, '') if m else texte_visible
+            if v['c'] in visibles_defaut and NOMS_PERSONNELS.search(texte_visible):
                 raise Erreur(f'{nom} : {logique} (visible par le visiteur) contient un nom de personne')
             if v['c'] not in sensibles and cle not in verifies:
                 try:
                     texte, est_texte = donnees.decode('utf-8'), True
                 except UnicodeDecodeError:  # image, vidéo, PDF
                     texte, est_texte = donnees.decode('utf-8', 'ignore'), False
+                for m in (manifeste.get('mention'), manifeste.get('mention_detail')):
+                    texte = texte.replace(m, '') if m else texte
                 if noms.present(texte, est_texte):
                     raise Erreur(f'{nom} : {logique} contient un nom tiré des données : le retirer (« remplacer ») '
                                  'ou marquer le contenu « sensible »')
@@ -426,7 +435,7 @@ def construire_site(manifeste, sortie, config, adresses, noms, donnees_personnel
             'fichiers': liste, 'hub': manifeste.get('hub', False), 'depot': manifeste.get('depot', ''),
             'mention': manifeste.get('mention', ''),
             'mention_detail': manifeste.get('mention_detail', ''), 'icone': icone,
-            'traductions': manifeste.get('traductions', {})}
+            'traductions': manifeste.get('traductions', {}), 'direct': manifeste.get('direct', [])}
     serveur = (ICI / 'serveur' / 'worker.js').read_text(encoding='utf-8')
     (public / '_worker.js').write_text(
         f'const SITE = {json.dumps(site, ensure_ascii=False)};\n'

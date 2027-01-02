@@ -224,11 +224,16 @@ def matrice(s, site, cookies):
     nom = site['nom']
     for niveau in NIVEAUX:
         vus = attendus(site, niveau)
-        statut, _, corps = s.requete('GET', '/', cookie=cookies[niveau])
+        statut, e, corps = s.requete('GET', '/', cookie=cookies[niveau])
+        directe = next((p for p in site['direct'] if version_attendue(site, p, vus)), None)
+        if directe:
+            verifier(statut == 303 and e.get('location') == url_de(directe), f'{nom} : page ouverte pour {niveau}',
+                     (statut, e.get('location')))
         voulus = {c['id'] for c in site['contenus'] if c['id'] in vus and c['type'] not in ('apercu', 'donnees')}
-        verifier(statut == 200 and blocs_affiches(corps) == voulus, f'{nom} : accueil {niveau}',
-                 (statut, blocs_affiches(corps) ^ voulus))
-        verifier((b'href="/reglages"' in corps) == (niveau == 'admin'), f'{nom} : lien des réglages {niveau}')
+        if not directe:
+            verifier(statut == 200 and blocs_affiches(corps) == voulus, f'{nom} : accueil {niveau}',
+                     (statut, blocs_affiches(corps) ^ voulus))
+            verifier((b'href="/reglages"' in corps) == (niveau == 'admin'), f'{nom} : lien des réglages {niveau}')
         texte = html.unescape(corps.decode())
         if site['hub']:
             categories_et_apercus(texte, site, vus, f'{nom} : {niveau}')
@@ -446,7 +451,7 @@ def personnel(s, site, cookies, noms, sensibles):
         _, _, accueil = s.requete('GET', '/', cookie=cookies[niveau])
         corps_recus = [('/', accueil)]
         traductions = site.get('traductions', {})
-        for langue, balise in (('en', 'en-GB'), ('zh', 'zh-CN')):
+        for langue, balise in () if site['direct'] else (('en', 'en-GB'), ('zh', 'zh-CN')):  # « / » y redirige
             _, _, corps = s.requete('GET', '/', cookie=f'{cookies[niveau]}; langue={langue}')
             voulue = balise if langue in traductions else 'fr'
             verifier(f'<html lang="{voulue}">'.encode() in corps and
@@ -454,7 +459,7 @@ def personnel(s, site, cookies, noms, sensibles):
                      f'{nom} : langue demandée « {langue} » → {voulue} ({niveau})')
             corps_recus.append((f'/ {langue}', corps))
         _, _, corps = s.requete('GET', '/', {'Accept-Language': 'de-DE,de;q=0.9,zh;q=0.5'}, cookie=cookies[niveau])
-        verifier((b'<html lang="zh-CN">' if traductions else b'<html lang="fr">') in corps,
+        verifier(bool(site['direct']) or (b'<html lang="zh-CN">' if traductions else b'<html lang="fr">') in corps,
                  f'{nom} : langue du navigateur ({niveau})')
         for logique in site['fichiers']:
             statut, _, corps = s.requete('GET', url_de(logique), cookie=cookies[niveau])
@@ -487,7 +492,7 @@ def plages(s, site, cookies):
            ('bytes=a-b', 200, tout), ('bytes=0-1,5-6', 200, tout), ('items=0-1', 200, tout), ('bytes=-0', 416, b''),
            ('bytes=1000000-1000999', 206, tout[1000000:1001000]), (f'bytes={n // 2}-', 206, tout[n // 2:]),
            (f'bytes=65535-{n - 2}', 206, tout[65535:n - 1])]
-    for plage, voulu, contenu_ in cas:
+    for plage, voulu, contenu_ in [x for x in cas if n > 1001000 or '1000000' not in x[0]]:
         statut, e, corps = s.requete('GET', url_de(logique), {'Range': plage}, cookie=c)
         verifier(statut == voulu and corps == contenu_, f'{nom} : plage {plage}', (statut, len(corps)))
     for _ in range(5):  # le navigateur abandonne une lecture quand on se déplace dans la vidéo
@@ -498,7 +503,8 @@ def plages(s, site, cookies):
     with ThreadPoolExecutor(6) as g:
         recus = list(g.map(lambda i: s.requete('GET', url_de(logique), {'Range': f'bytes={i * 999999}-{i * 999999 + 70000}'},
                                                 cookie=c)[2], range(6)))
-    verifier(all(r == tout[i * 999999:i * 999999 + 70001] for i, r in enumerate(recus)), f'{nom} : plages simultanées')
+    verifier(all(r == tout[i * 999999:i * 999999 + 70001] for i, r in enumerate(recus) if i * 999999 < n),
+             f'{nom} : plages simultanées')
     statut, _, _ = s.requete('GET', url_de(logique), {'Range': 'bytes=0-9', 'If-Range': '"autre"'}, cookie=c)
     verifier(statut == 200, f'{nom} : If-Range périmé', statut)
     _, e, _ = s.requete('GET', url_de(logique), cookie=c)
@@ -716,15 +722,18 @@ def deploiement_simule(travail):
         deployer.ADRESSES, deployer.PRIVE, deployer.SORTIE = d / 'adresses.json', d / 'PRIVE.json', d / 'construction'
         construire.PRIVE = d / 'PRIVE.json'
 
+        # un site par manifeste, plus le hub
+        nb = 1 + sum((HUB / 'manifestes' / f'{n}.json').exists()
+                     for n in construire.ordre(construire.lire_json(HUB / 'sites.json')))
         erreur, texte = lancer_deployer('--executer')
         verifier(erreur is None, 'déploiement simulé sans erreur', erreur)
-        verifier(texte.count('contrôle réussi') == 7, 'contrôles en ligne simulés', texte[-600:])
+        verifier(texte.count('contrôle réussi') == nb, 'contrôles en ligne simulés', texte[-600:])
         verifier('Claude_Manim' in texte and texte.count('lien sans réponse') == 1,
                  'lien GitHub manquant signalé')
         cles = json.loads((d / 'PRIVE.json').read_text())['cles_signature']
         secrets_ = [(a[1][a[1].index('--project-name') + 1], a[1][3], a[2].strip()) for a in appels
                     if a[0] == 'wrangler' and a[1][:3] == ('pages', 'secret', 'put')]
-        verifier(len(secrets_) == 21 and len(set(cles.values())) == 7, 'trois secrets par site, une clé par site')
+        verifier(len(secrets_) == 3 * nb and len(set(cles.values())) == nb, 'trois secrets par site, une clé par site')
         valeurs = {v for _, _, v in secrets_}
         verifier(not any(v in texte for v in valeurs), 'aucun secret affiché')
         verifier(not any(v in json.dumps([a[1] for a in appels if a[0] == 'wrangler']) or
@@ -732,7 +741,7 @@ def deploiement_simule(travail):
                  'aucun secret dans les arguments ni les appels à l’API')
         deploiements = [a[1][a[1].index('--project-name') + 1] for a in appels
                         if a[0] == 'wrangler' and a[1][:2] == ('pages', 'deploy')]
-        verifier(len(deploiements) == 7 and deploiements[-1] == 'hub-vibe-codage', 'le hub est déployé en dernier',
+        verifier(len(deploiements) == nb and deploiements[-1] == 'hub-vibe-codage', 'le hub est déployé en dernier',
                  deploiements)
         for n in deploiements:
             i_patch = next(i for i, a in enumerate(appels) if a[:2] == ('api', 'PATCH') and a[2].endswith('/' + n))
